@@ -1,0 +1,106 @@
+# Feature Spec: [Feature Name]
+
+<!--
+One spec per mechanic or screen. It says how the mechanic works today; a feature that changes the mechanic edits this spec.
+Depth: `full` | `lite` — set by scale. Sections marked *(full depth)* are omitted in a lite spec. Snapshot, Acceptance Criteria, and Delivery Parts are present in every spec; any other section that does not apply is deleted.
+-->
+
+**Date**: YYYY-MM-DD · **Engine**: [engine] · **Depth**: full | lite · **GDD**: [path]
+
+## Snapshot
+
+**Overview.** [three to five plain sentences — what the mechanic gives the player and how it plays; the game's concept, pillars and loops are the GDD's: cite them, don't retell them]
+
+- **Parts**: [part names]
+- **Biggest risk**: [one phrase]
+- **Open questions**: [a link to Open Questions]
+
+## Problem Statement
+[What problem does this feature solve? What player need does it address? A GDD pillar or loop it serves is cited by section heading, not retold.]
+
+## User Stories
+<!-- Optional. -->
+- [who the player is, what they want, and why]
+
+## Acceptance Criteria
+<!-- Each criterion is one testable statement with one outcome. An outcome that is not decided yet cites its open question (OQ-n) and states nothing else. -->
+### Must Have
+- **AC-1**: [Specific, testable requirement]
+- **AC-2**: [Specific, testable requirement]
+
+### Should Have
+<!-- Only when there is one; otherwise delete the heading. Same for Could Have. -->
+- **AC-3**: [Nice-to-have requirement]
+
+### Could Have
+- **AC-4**: [Optional enhancement]
+
+## Delivery Parts
+
+<!-- Criteria: `documentation-criteria`, "Parts and plans". -->
+
+| Part | Covers | Cut along | Depends on | Rationale |
+|------|--------|-----------|------------|-----------|
+| `[part-name]` | [AC-1, AC-3] | [one key: `engine-systems`, `ui`, `hud`, `menu`, `domain`, `release-unit`] | — | [Why this is a separate slice, one sentence] |
+| `[part-name]` | [AC-2] | [...] | `[part-name]` | [...] |
+
+- Deferred: [item assigned to no part, with reason]
+
+### Part Dependency Diagram
+
+<!-- When applicable: three or more parts (with two, the Depends on column already says it). An arrow points from a part to the part whose approved design it consumes. -->
+
+```mermaid
+---
+config:
+  theme: base
+  look: classic
+  themeVariables:
+    primaryColor: "#eef1f5"
+    primaryBorderColor: "#4b5563"
+    primaryTextColor: "#1a1a1a"
+    lineColor: "#6b7280"
+  flowchart:
+    curve: step
+---
+graph LR
+    systems[systems] --> hud[hud]
+```
+
+## Technical Requirements
+### Performance Constraints *(full depth)*
+<!-- Targets only, and only those this feature adds to the GDD's game-wide targets, which are cited. They are checked by on-demand profiling on the target platform, not by tests in the regular suite. -->
+- **Frame budget**: [e.g., 60 fps on the target platform]
+- **Memory ceiling**: [MB]
+- **Rendering cost**: [draw call or GPU budget]
+
+### Game Data *(full depth)*
+[The game data this feature reads or writes, in words — schemas and structures belong to the Design Doc]
+
+### Integration Points
+[Which existing systems this feature connects to — events and contracts belong to the Design Doc]
+
+## Balancing Parameters *(full depth)*
+<!-- This spec owns these values; the Design Doc and code cite them by name. -->
+### Tunable Values
+
+| Parameter | Value | Range | What it tunes |
+|---|---|---|---|
+| [name] | [value] | [min–max] | [what the player feels when it changes] |
+
+### Balancing Goals
+[What we're trying to achieve with these parameters]
+
+## Edge Cases & Error Handling *(full depth)*
+- **[Scenario or failure]**: [what the player sees happen]
+
+## Player Verification *(full depth)*
+<!-- What playtests must show. Automated tests are planned from the Design Doc under `testing-principles`, Test Selection — they are not listed here. -->
+- [Usability or fun check, and the AC it confirms]
+
+## Risks *(full depth)*
+- **[Risk]**: [Mitigation strategy]
+
+## Open Questions
+<!-- Delete the section when none are open. -->
+- **OQ-1**: [Question] — [who decides, what it blocks]

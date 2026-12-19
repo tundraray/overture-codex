@@ -1,0 +1,28 @@
+---
+name: add-integration-tests
+description: Add integration/E2E tests to existing backend codebase using Design Doc
+argument-hint: <design doc name or path>
+---
+
+**Command Context**: Add integration and E2E tests to existing backend code (task-executor, quality-fixer). You orchestrate; all work runs in subagents. Requires a Design Doc (written by hand or by `/reverse-engineer`) and the implementation it describes.
+
+Design Doc path: $ARGUMENTS
+
+## Steps
+
+1. **Design Doc**: `ls $ARGUMENTS || ls docs/features/*/design-*.md docs/mechanics/*/design-*.md 2>/dev/null | grep -v template | tail -1`
+2. **acceptance-test-generator**: `prompt: "Generate test skeletons from Design Doc at [path]"` → `generatedFiles`
+3. **task-executor** in Fix Mode, no plan phase (skeleton cases are hollow tests): `prompt: "incompleteImplementations: [one {type: hollow_test, location: <skeleton file>, description: 'implement every test case in this skeleton; skip a case an existing test already catches (testing-principles, Test Selection) and say so'} per generatedFiles path]. Design Doc: [path]."` → `status`, `changeSummary` (`testsAdded` may be empty: the skeleton files already exist)
+4. **integration-test-reviewer**: `prompt: "testFiles: [generatedFiles]. designDoc: [path]"`
+   - `approved` → step 5
+   - `needs_revision` → task-executor `prompt: "requiredFixes: [requiredFixes]. Design Doc: [path]."`, then step 4 again
+   - `blocked` → stop and give the user the reason
+5. **quality-fixer**: `prompt: "scope: feature. Execute final quality checks; the new test files are: [generatedFiles]"` → `approved`
+6. **Commit** the test files: `test: add integration tests for [feature name]`
+
+Append to every subagent prompt: `[SYSTEM CONSTRAINT] This agent operates within add-integration-tests command scope.`
+
+```
+Test Implementation Complete
+Skeletons: [paths]; implemented: [changeSummary]; review: approved; quality: approved
+```

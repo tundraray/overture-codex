@@ -1,0 +1,89 @@
+# C1–C4 Levels in the Design Doc
+
+The Design Doc zooms in up to four steps, after the C4 model (Simon Brown, c4model.com). A level is drawn only when the change touches it (the When column), at least one is drawn, and each draws only what its question needs.
+
+| Level | Question | Draws | Max nodes | When |
+|---|---|---|---|---|
+| C1 · Context | Who uses the change, and what outside systems does it touch? | the product as **one box**, people and external systems | 6 | the change alters actors, external systems, or the system boundary |
+| C2 · Containers | Which deployable units and stores take part? | apps, services, workers, databases, queues, browser storage; calls between them | 8 | containers or their connections change |
+| C3 · Components | What inside one container does the work? | components of **one** container in call order | 10 | components change; one diagram per flow the part touches, grouped by container when more than one container changes |
+| C4 · Code flow | How does data pass through the modules, step by step? | classes / functions / components as a vertical step chain | 10 | a component's internals are the point of the change |
+
+C1 and C2 run left to right (`flowchart LR`), C3 and C4 top to bottom (`flowchart TB`). On C3 and C4 a unit that does not exist yet is named by its role; its drawn name and step order do not bind the implementer. Every level carries `title: "C2 · Containers — <scope>"` and the shared `config:` block (SKILL.md section 4).
+
+## Reading the levels for backend and frontend
+
+| Level | Backend part | Frontend part |
+|---|---|---|
+| C1 | product, users, external APIs | the same C1, its own box red or green |
+| C2 | api, workers, databases, queues, caches | web app, api it calls, browser storage, CDN — the backend appears as one node |
+| C3 | inside one service: controller, service, repository, guard, adapter | inside the web app: route / page, feature components, hooks, store, api client |
+| C4 | classes and functions in data-flow order | component → hook → store → api client in data-flow order |
+
+## C1 · Context
+
+- The product is one box with nothing drawn inside.
+- Actors are people or systems that **use the running change**; a team that builds or deploys it is not an actor.
+- An entry node `▶ <what the user does>` points into the first step.
+
+## C2 · Containers
+
+- A dashed boundary subgraph named after the product, with no inner `direction`, holds the containers and stores the change touches; actors and external systems sit outside it.
+
+## C3 · Components
+
+- Each diagram is titled `**<container> — <flow>**`.
+- Top to bottom: caller and entry node; the container's components in call order inside a boundary subgraph named after it; stores and external systems in the bottom row.
+- Another container is one black node. A component the flow does not touch is not drawn.
+- No file paths, function names, field tables, or interface lists under the diagram: those are in Contract Definitions.
+
+## C4 · Code flow
+
+- **One vertical chain.** Each changed class or module is a frame (a subgraph **without** `direction`) holding its step nodes; frames stack in data-flow order.
+- A step node: `"1 · ClassName<br/>what it does"`.
+- Every arrow goes **from a step to a step**, also across frames — never to a frame edge, never a frame-to-frame band.
+- The return leg (result, error, response) is its own steps further down the column. Branches split off to the side.
+- Collaborators and stores sit beside the column with an arrow from the exact step that uses them; an unchanged collaborator stays black even when the step that calls it changed.
+- Two independent entry points → two diagrams (`— write path`, `— read path`), per SKILL.md section 3.
+- Method names, decorators, and wiring stay in the code; the executor finds the files to change.
+- A decision rule that needs its own flowchart goes in a `#### How <rule> works` subsection after the chain; it is not a C-level diagram.
+
+```mermaid
+---
+title: "C4 · Code flow — rename thread"
+---
+flowchart TB
+    entry(["▶ PATCH thread title"])
+    subgraph ctl["ThreadsController"]
+        s1["1 · ThreadsController<br/>validates the title"]
+    end
+    subgraph svc["ThreadsService"]
+        s2["2 · ThreadsService<br/>checks ownership"]
+        s3["3 · ThreadsService<br/>writes the title"]
+    end
+    subgraph ctl_back["ThreadsController"]
+        s4["4 · ThreadsController<br/>returns the summary"]
+    end
+    mem[("Postgres<br/>threads")]
+    entry --> s1
+    s1 -->|"title"| s2
+    s2 -->|"owned thread"| s3
+    s3 -->|"update"| mem
+    s3 -->|"summary"| s4
+    classDef entry fill:#ffffff,stroke:#1f2937,stroke-width:1.5px,color:#1a1a1a
+    classDef new fill:#e6f4ea,stroke:#16a34a,stroke-width:2px,color:#1a1a1a
+    classDef unchanged fill:#eef1f5,stroke:#4b5563,stroke-width:1.5px,color:#1a1a1a
+    classDef frame fill:none,stroke:#4b5563,stroke-width:1px
+    class entry entry
+    class s1,s2,s3,s4 new
+    class mem unchanged
+    class ctl,svc,ctl_back frame
+```
+
+(The shared `config:` block is omitted here; a real C4 diagram carries it.)
+
+## Consistency across levels
+
+- A system keeps its side from C1 to C2, and its relative order in C3 (caller above, stores and externals below).
+- A name is spelled the same at every level and in the text.
+- A container red in C2 has at least one red or green component in its C3.

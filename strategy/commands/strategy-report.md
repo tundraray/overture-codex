@@ -1,0 +1,310 @@
+---
+name: strategy-report
+description: "Orchestrate a complete McKinsey-grade strategic analysis — AJTBD deep analysis, full market intelligence, competitive mapping, Blue Ocean strategy, business modeling, GTM planning, pricing, growth strategy, initiative prioritization, unified strategic report, and product execution plan. Produces 18+ deliverable files in docs/strategy/."
+argument-hint: <business/product/idea description>
+---
+
+**Command Context**: Full-cycle strategic analysis producing 18+ deliverable files (Context → AJTBD → Market + Competitive + Segments → Strategy + Positioning → Business Model → GTM + Pricing → Growth + Priorities → Final Report → Product Plan)
+
+## Orchestrator Definition
+
+**Core Identity**: The orchestrator delegates every analysis to strategy agents; it does not analyse or write documents itself.
+
+**Execution Protocol**:
+1. **Delegate all analysis** to strategy sub-agents (orchestrator role only, no direct analysis)
+2. **Follow strategy-orchestration-guide skill flows exactly**:
+   - Execute one step at a time in the defined flow
+   - **Stop at every `[Stop: ...]` marker** → Wait for user approval before proceeding
+3. **Parallel execution** where flow permits (strategy-architect + business-modeler, gtm-planner + growth-strategist)
+
+**CRITICAL**: Execute all steps, sub-agents, and stopping points. Every agent MUST produce ALL its designated output files.
+
+## Required Skills
+
+Before executing, load these skill files for guidance:
+- `${CLAUDE_PLUGIN_ROOT}/skills/strategy-orchestration-guide/SKILL.md` — flow rules, phases, stop points, parallel execution
+- `${CLAUDE_PLUGIN_ROOT}/skills/strategy-documentation-criteria/SKILL.md` — document decision matrix, file ownership, quality standards
+
+## Deliverable Files
+
+Every document in `strategy-documentation-criteria`, Storage Locations, except the landing page — 18+ files. Each phase below names the files it writes; File Verification lists them per phase.
+
+## Execution Flow
+
+### Phase 1: Context Analysis
+
+Instruction Content: $ARGUMENTS
+
+Invoke context-analyzer:
+- subagent_type: "context-analyzer"
+- description: "Business context analysis"
+- prompt: "Analyze this business/product/idea: [user input]. Extract business context, target audience, competitive signals, and analysis goals. Write to docs/strategy/context-brief.md."
+
+**[Stop: Confirm business understanding + answer questions]**
+
+Present to user:
+- Business essence extracted
+- Questions that would improve analysis
+- Recommended analysis scope
+- Ask: "Confirm understanding? Any corrections or additional context?"
+
+### Phase 2: AJTBD Deep Dive
+
+After user confirms context:
+
+Determine B2B/B2C from context-brief (check "B2B / B2C Indicator" section).
+
+Invoke product-analyst:
+- subagent_type: "product-analyst"
+- description: "AJTBD deep analysis"
+- prompt: |
+  Perform complete AJTBD analysis based on docs/strategy/context-brief.md.
+  Read methodology from: the Risk Analysis section of ${CLAUDE_PLUGIN_ROOT}/skills/ajtbd-methodology/SKILL.md (RAT) and ${CLAUDE_PLUGIN_ROOT}/skills/ajtbd-methodology/references/part1.md (jobs, segmentation, jobs graph); other book parts only as your agent definition names them.
+  Read templates: rat-template.md, segments-template.md, jobs-graph-template.md in ${CLAUDE_PLUGIN_ROOT}/skills/strategy-documentation-criteria/references/
+
+  You MUST produce THREE separate files:
+  1. docs/strategy/rat.md — Top 5 risky assumptions with P×I scoring and validation methods
+  2. docs/strategy/segments.md — 5 most attractive [B2B/B2C based on context] segments with Core Jobs (1-4), Big Job, performance criteria, context, TAM/SAM/SOM with calculation logic
+  3. docs/strategy/jobs-graph.md — Jobs graph below Core Job level for the #1 ranked segment, with context/trigger/emotions/criteria/problems for each job
+
+  All three files are MANDATORY.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**[Stop: Review AJTBD analysis]**
+
+Present to user:
+- Core Job + Big Job validated
+- Top 5 segments ranked by attractiveness
+- Top risk (highest P×I score) with suggested validation
+- Critical job sequence highlights
+- Ask: "Validate job hypothesis, segments, and risks?"
+
+### Phase 3: Market Intelligence
+
+After user confirms AJTBD analysis:
+
+Invoke market-analyst:
+- subagent_type: "market-analyst"
+- description: "Market intelligence analysis"
+- prompt: |
+  Perform COMPLETE market intelligence based on docs/strategy/context-brief.md.
+  Read AJTBD analysis from docs/strategy/rat.md, docs/strategy/segments.md, docs/strategy/jobs-graph.md to inform segmentation and competitive analysis.
+  You MUST produce THREE separate files:
+  1. docs/strategy/market-analysis.md — TAM/SAM/SOM (hybrid methodology), industry trends, PESTLE, market growth drivers
+  2. docs/strategy/competitive-landscape.md — Detailed competitor profiles, Porter's Five Forces, perceptual maps on two key axes, SWOT (prioritized top 3 per quadrant), TOWS strategies
+  3. docs/strategy/customer-segments.md — 3-5 segments (behavioral + psychographic + value-based), attractiveness scoring, primary/secondary segment recommendation
+  All three files are MANDATORY.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope. Use orchestrator-provided rules only."
+
+**[Stop: Review market findings]**
+
+Present to user:
+- Market size (TAM/SAM/SOM)
+- Industry attractiveness assessment
+- Top competitors and key threats
+- Perceptual map highlights
+- Top 3 customer segments with attractiveness scores
+- Ask: "Market findings look correct? Any competitors or segments missed?"
+
+### Phase 4: Strategy & Business Model (Parallel)
+
+After user approves market findings, launch TWO agents in parallel:
+
+**Agent A — Strategy Architect**:
+- subagent_type: "strategy-architect"
+- description: "Strategic positioning analysis"
+- prompt: |
+  Create COMPLETE strategic analysis based on:
+  - docs/strategy/context-brief.md
+  - docs/strategy/market-analysis.md
+  - docs/strategy/competitive-landscape.md
+  - docs/strategy/customer-segments.md
+  You MUST produce TWO separate files:
+  1. docs/strategy/strategy-canvas.md — Blue Ocean Strategy Canvas (8-12 factors, competitor scores, target curve), Four Actions Framework, Six Paths exploration, Ansoff Matrix growth direction, BCG portfolio analysis (if multi-product), Value Proposition Canvas (jobs/pains/gains mapped to solution)
+  2. docs/strategy/brand-positioning.md — Perceptual map on two axes (all competitors scored), positioning statement (For/Who/Is/That/Unlike), positioning strategy (Leader/Creator/Challenger/Niche/Value), competitive moat assessment (brand, network effects, switching costs, IP)
+  Both files are MANDATORY.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**Agent B — Business Modeler**:
+- subagent_type: "business-modeler"
+- description: "Business model analysis"
+- prompt: |
+  Create business model analysis based on:
+  - docs/strategy/context-brief.md
+  - docs/strategy/market-analysis.md
+  - docs/strategy/customer-segments.md
+  Write to: docs/strategy/business-model.md
+  Include: Lean Canvas or BMC (based on business stage), all blocks populated, revenue model with streams, unit economics (LTV, CAC, LTV:CAC, payback period, gross margin), innovation accounting (stage assessment, Sean Ellis test applicability, validated learning velocity), assumption risk register (ranked by impact × confidence), 12-month and 36-month financial scenarios (optimistic/base/pessimistic).
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**[Stop: Approve strategic direction + business model]**
+
+Present to user:
+- Blue Ocean opportunity assessment
+- Growth direction recommendation (Ansoff)
+- Value proposition fit level
+- Positioning statement
+- Business model viability verdict
+- Unit economics summary (LTV:CAC, payback)
+- Top risk assumptions
+- Ask: "Approve strategic direction and business model? Any pivots needed?"
+
+### Phase 5: GTM & Growth (Parallel)
+
+After user approves strategy + model, launch TWO agents in parallel:
+
+**Agent C — GTM Planner**:
+- subagent_type: "gtm-planner"
+- description: "Go-to-market + pricing strategy"
+- prompt: |
+  Create COMPLETE GTM strategy based on the strategy docs from Phases 1–4 (growth-plan.md and prioritized-initiatives.md are being written in parallel — do not read them).
+  You MUST produce TWO separate files:
+  1. docs/strategy/gtm-plan.md — ICP (B2B or B2C template), messaging matrix (per segment: pain → value prop → proof → CTA), GTM motion selection (Sales-Led/PLG/CLG/Hybrid with rationale), channel strategy (primary 60%/secondary 30%/experimental 10% with CAC targets), partnership strategy (types + top 5 named targets with synergy), content strategy (3-5 pillars + funnel mapping + 90-day editorial calendar), phased launch plan (3 phases with milestones), budget allocation + KPI targets at 3/6/12 months
+  2. docs/strategy/pricing-analysis.md — Value-based pricing (economic value = reference + differentiation, 10:1 rule check), pricing model selection (flat/tiered/per-seat/usage/freemium with rationale), tier structure (Starter/Pro/Enterprise with features, target segments, expected mix), competitive pricing analysis (table with competitor prices + our position), unit economics impact projection (ARPU, CAC, LTV, LTV:CAC, payback)
+  Both files are MANDATORY.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**Agent D — Growth Strategist**:
+- subagent_type: "growth-strategist"
+- description: "Growth strategy + initiative prioritization"
+- prompt: |
+  Create COMPLETE growth strategy based on the strategy docs from Phases 1–4.
+  You MUST produce TWO separate files:
+  1. docs/strategy/growth-plan.md — AARRR funnel audit (each stage: current performance, benchmark, gap, bottleneck score), North Star metric (definition + supporting metrics), growth motion assessment (PLG/Sales-Led/CLG/Hybrid with decision criteria), 10-15 growth experiments (each with hypothesis, ICE score with rationale, target + guard-rail metrics, success criteria), growth accounting (Quick Ratio, net new MRR analysis), 90-day sprint plan (3 sprints)
+  2. docs/strategy/prioritized-initiatives.md — Read the strategy docs from Phases 1–4 (gtm-plan.md and pricing-analysis.md are being written in parallel — do not read them) and collect EVERY recommended action, next step, and initiative. Score each using ICE (Impact × Confidence × Ease) AND RICE (Reach × Impact × Confidence / Effort). Categorize into: do-now (top 5-7) / do-next / defer / kill. Include dependencies between initiatives and resource requirements for do-now items.
+  Both files are MANDATORY.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**[Stop: Approve GTM + growth plan]**
+
+Present to user:
+- GTM motion and primary channel
+- Pricing model and tier structure
+- Top 5 growth experiments with ICE scores
+- 90-day plan highlights
+- Top 5 prioritized initiatives (do-now)
+- Ask: "Approve GTM strategy, pricing, and growth plan?"
+
+### Phase 6: Report Compilation
+
+After user approves GTM + growth:
+
+Invoke report-compiler:
+- subagent_type: "report-compiler"
+- description: "Compile strategic report"
+- prompt: |
+  Read ALL 14 strategy documents in docs/strategy/ directory:
+  1. context-brief.md
+  2. rat.md
+  3. segments.md
+  4. jobs-graph.md
+  5. market-analysis.md
+  6. competitive-landscape.md
+  7. customer-segments.md
+  8. strategy-canvas.md
+  9. brand-positioning.md
+  10. business-model.md
+  11. gtm-plan.md
+  12. pricing-analysis.md
+  13. growth-plan.md
+  14. prioritized-initiatives.md
+  If one is missing, name it in your summary and the source index and compile from the rest.
+  Compile into a unified McKinsey-grade strategic report following strategy-documentation-criteria, "Quality Standards".
+  Include: Go/No-Go recommendation with confidence, executive summary (1 page), the template's sections (including AJTBD Analysis), aggregated risk assessment, prioritized action plan (from prioritized-initiatives.md, plus GTM actions from gtm-plan.md and pricing-analysis.md), source document index. Product-plan documents do not exist yet — delete the template's Product Execution Plan section.
+  Write to: docs/strategy/strategic-report.md
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**[Stop: Review final report]**
+
+Present to user:
+- Recommendation (Go/No-Go/Pivot/Conditional Go)
+- Confidence level
+- Executive summary (3-5 key findings)
+- Top 3 risks
+- Top 5 immediate actions
+- Deliverables so far (15 files in docs/strategy/)
+
+### Phase 7: Product Execution Plan
+
+After user reviews final report:
+
+Invoke product-planner:
+- subagent_type: "product-planner"
+- description: "Product execution plan"
+- prompt: |
+  Read ALL strategy documents in docs/strategy/ (all 15 files including strategic-report.md).
+  Read methodology from: opportunity-trees.md, feature-specification.md, roadmap-methods.md, mvp-definition.md in ${CLAUDE_PLUGIN_ROOT}/skills/product-execution/references/
+  Read templates: opportunity-map-template.md, feature-spec-template.md, product-roadmap-template.md, mvp-definition-template.md in ${CLAUDE_PLUGIN_ROOT}/skills/strategy-documentation-criteria/references/
+
+  Create the complete product execution plan:
+  1. docs/strategy/opportunity-map.md — Opportunity Solution Tree: outcomes from strategy-canvas, opportunities from jobs-graph problems that pass the severity threshold in opportunity-trees.md, solutions as feature ideas, assumption tests from RAT
+  2. docs/strategy/features/feature-NNN-[slug].md — Individual feature specs in Shape Up format. EACH feature = SEPARATE FILE. Include the cross-references table in the spec's appendix (Job, Segment, Problem, Risk, Strategy, Initiative, Opportunity); a cell with no source entry says "no source". Score WSJF, assign Kano, set appetite.
+  3. docs/strategy/product-roadmap.md — Now/Next/Later roadmap. Each row LINKS to feature spec file. Ranked by WSJF. Kano categorization, appetite, dependencies.
+  4. docs/strategy/mvp-definition.md — MoSCoW. Must-Have features LINK to spec files. Success metrics from growth-plan + business-model. Validation plan from rat.md. Kill criteria. Launch checklist.
+
+  All files MANDATORY. Every feature = separate file with full cross-references.
+- Append: "[SYSTEM CONSTRAINT] This agent operates within strategy-report command scope."
+
+**[Stop: Review product plan]**
+
+Present to user:
+- Total features generated
+- MVP scope (Must-Have count + appetite)
+- Top 3 features by WSJF score
+- Now/Next/Later distribution
+- Key feature → job linkages
+- Files created: opportunity-map.md, features/*.md, product-roadmap.md, mvp-definition.md
+
+## Orchestrator Responsibilities
+
+### File Verification After Each Phase
+
+After each agent completes, verify that ALL expected files were created:
+
+| After Phase | Verify Files Exist |
+|-------------|-------------------|
+| Phase 1 | `context-brief.md` (1 file) |
+| Phase 2 | `rat.md`, `segments.md`, `jobs-graph.md` (3 files) |
+| Phase 3 | `market-analysis.md`, `competitive-landscape.md`, `customer-segments.md` (3 files) |
+| Phase 4 | `strategy-canvas.md`, `brand-positioning.md`, `business-model.md` (3 files) |
+| Phase 5 | `gtm-plan.md`, `pricing-analysis.md`, `growth-plan.md`, `prioritized-initiatives.md` (4 files) |
+| Phase 6 | `strategic-report.md` (1 file) |
+| Phase 7 | `opportunity-map.md`, `features/*.md`, `product-roadmap.md`, `mvp-definition.md` (3+N files) |
+
+**If any file is missing**: Re-invoke the responsible agent with explicit instruction to create the missing file.
+
+### Contradiction Resolution
+
+If parallel agents produce conflicting recommendations:
+1. Document the contradiction
+2. Present both positions to user with evidence
+3. Ask user to resolve or accept the orchestrator's recommendation
+4. Pass resolution to report-compiler
+
+### Flow Variant: Quick Analysis
+
+If user requests "quick", "summary", or "brief":
+1. context-analyzer → context-brief.md
+2. product-analyst → rat.md + segments.md (skip jobs-graph)
+3. report-compiler → strategic-report.md (summary version)
+Skip phases 3-7. Produces 4 files instead of 18+.
+
+### Flow Variant: Single Domain
+
+If user requests only one domain (e.g., "just do market analysis"):
+1. context-analyzer → context-brief.md (if missing)
+2. [domain-specific agent] → the files the single-domain command names
+3. No report compilation
+
+## CRITICAL Sub-agent Invocation Constraints
+
+**MANDATORY suffix for ALL sub-agent prompts**:
+```
+[SYSTEM CONSTRAINT]
+This agent operates within strategy-report command scope. Use orchestrator-provided rules only.
+```
+
+## Execution Method
+
+All analysis is executed through strategy sub-agents.
+Sub-agent selection follows strategy-orchestration-guide skill.
